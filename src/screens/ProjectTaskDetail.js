@@ -2,7 +2,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -219,6 +222,7 @@ const ProjectTaskDetail = ({ navigation, route }) => {
     actualQuantityNumber !== (task?.actualQuantityValue ?? null);
 
   const saveActualQuantity = async () => {
+    Keyboard.dismiss();
     if (actualQuantityNumber === null || actualQuantityNumber < 0) {
       showToast(t("project_jobs_actual_qty_invalid"), "error");
       return;
@@ -254,6 +258,7 @@ const ProjectTaskDetail = ({ navigation, route }) => {
   };
 
   const saveTimeEntry = async () => {
+    Keyboard.dismiss();
     const hours = parseDecimal(entryHours);
     if (hours === null || hours <= 0 || hours > MAX_TIME_ENTRY_HOURS) {
       showToast(t("project_jobs_time_hours_invalid"), "error");
@@ -308,377 +313,387 @@ const ProjectTaskDetail = ({ navigation, route }) => {
         style={styles.container}
         edges={["left", "right", "bottom"]}
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor="#005eb8"
-              colors={["#005eb8"]}
-              onRefresh={() => loadTask({ isRefresh: true })}
-            />
-          }
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior="padding"
+          keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
         >
-          {error && (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{error}</Text>
-              <TouchableOpacity onPress={() => loadTask()}>
-                <Text style={styles.retryText}>
-                  {t("field_engineer_retry")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {!!task && (
-            <>
-              <View style={styles.sectionCard}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>
-                    {t("project_jobs_task_detail")}
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor="#005eb8"
+                colors={["#005eb8"]}
+                onRefresh={() => loadTask({ isRefresh: true })}
+              />
+            }
+          >
+            {error && (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+                <TouchableOpacity onPress={() => loadTask()}>
+                  <Text style={styles.retryText}>
+                    {t("field_engineer_retry")}
                   </Text>
-                  {!!(task.projectExtId || projectExtId) && (
-                    <View style={styles.projectIdPill}>
-                      <Text style={styles.projectIdText}>
-                        {task.projectExtId || projectExtId}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <ReadOnlyRow
-                  label={t("project_jobs_service")}
-                  value={task.service}
-                />
-                {!!description && (
-                  <View style={styles.readOnlyRow}>
-                    <Text style={styles.readOnlyLabel}>
-                      {t("project_jobs_description")}
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {!!task && (
+              <>
+                <View style={styles.sectionCard}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>
+                      {t("project_jobs_task_detail")}
                     </Text>
-                    <Text
-                      style={styles.readOnlyValue}
-                      numberOfLines={DESCRIPTION_PREVIEW_LINES}
-                    >
-                      {description}
-                    </Text>
-                    {hasMoreDescription && (
-                      <TouchableOpacity
-                        onPress={() => setDescriptionVisible(true)}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.linkText}>
-                          {t("project_jobs_view_full_description")}
+                    {!!(task.projectExtId || projectExtId) && (
+                      <View style={styles.projectIdPill}>
+                        <Text style={styles.projectIdText}>
+                          {task.projectExtId || projectExtId}
                         </Text>
-                      </TouchableOpacity>
+                      </View>
                     )}
                   </View>
-                )}
-                <ReadOnlyRow
-                  label={t("project_jobs_planned_qty")}
-                  value={task.plannedQuantity}
-                />
-                {(task.plannedEffortHours > 0 ||
-                  task.actualEffortHours > 0) && (
-                  <View style={styles.effortRow}>
-                    <View style={styles.effortItem}>
-                      <Text style={styles.readOnlyLabel}>
-                        {t("project_jobs_planned_effort")}
-                      </Text>
-                      <Text style={styles.readOnlyValue}>
-                        {t("project_jobs_hours_value", {
-                          hours: task.plannedEffortHours,
-                        })}
-                      </Text>
-                    </View>
-                    <View style={styles.effortItem}>
-                      <Text style={styles.readOnlyLabel}>
-                        {t("project_jobs_actual_effort")}
-                      </Text>
-                      <Text style={styles.readOnlyValue}>
-                        {t("project_jobs_hours_value", {
-                          hours: task.actualEffortHours,
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-                )}
-              </View>
-
-              <View style={styles.sectionCard}>
-                <TouchableOpacity
-                  style={styles.doneRow}
-                  onPress={() => onToggleDone(!task.done)}
-                  disabled={savingDone}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: task.done }}
-                >
-                  <Checkbox
-                    value={task.done}
-                    onValueChange={onToggleDone}
-                    disabled={savingDone}
-                    color={task.done ? "#17633a" : undefined}
+                  <ReadOnlyRow
+                    label={t("project_jobs_service")}
+                    value={task.service}
                   />
-                  <Text style={styles.doneText}>
-                    {t("project_jobs_mark_done")}
-                  </Text>
-                  {savingDone && (
-                    <ActivityIndicator size="small" color="#005eb8" />
-                  )}
-                </TouchableOpacity>
-
-                {task.quantityAllowed && !!task.actualQuantityLock && (
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.readOnlyLabel}>
-                      {t("project_jobs_actual_qty")}
-                      {unitName ? ` (${unitName})` : ""}
-                    </Text>
-                    <Text style={styles.readOnlyValue}>
-                      {task.actualQuantityValue ?? 0}
-                    </Text>
-                    <Text style={styles.hintText}>
-                      {task.actualQuantityLock === "percent"
-                        ? t("project_jobs_actual_qty_from_percent")
-                        : t("project_jobs_actual_qty_from_complete")}
-                    </Text>
-                  </View>
-                )}
-
-                {task.quantityAllowed && !task.actualQuantityLock && (
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.readOnlyLabel}>
-                      {t("project_jobs_actual_qty")}
-                      {unitName ? ` (${unitName})` : ""}
-                    </Text>
-                    <View style={styles.inlineInputRow}>
-                      <TextInput
-                        style={[styles.textInput, styles.inlineInput]}
-                        value={actualQuantityInput}
-                        onChangeText={setActualQuantityInput}
-                        keyboardType="decimal-pad"
-                        editable={!savingQuantity}
-                        placeholder="0"
-                        placeholderTextColor="#9ca3af"
-                      />
-                      <TouchableOpacity
-                        style={[
-                          styles.primaryButton,
-                          (!actualQuantityChanged || savingQuantity) &&
-                            styles.buttonDisabled,
-                        ]}
-                        onPress={saveActualQuantity}
-                        disabled={!actualQuantityChanged || savingQuantity}
-                        accessibilityRole="button"
+                  {!!description && (
+                    <View style={styles.readOnlyRow}>
+                      <Text style={styles.readOnlyLabel}>
+                        {t("project_jobs_description")}
+                      </Text>
+                      <Text
+                        style={styles.readOnlyValue}
+                        numberOfLines={DESCRIPTION_PREVIEW_LINES}
                       >
-                        {savingQuantity ? (
-                          <ActivityIndicator size="small" color="#fff" />
-                        ) : (
-                          <Text style={styles.primaryButtonText}>
-                            {t("save")}
+                        {description}
+                      </Text>
+                      {hasMoreDescription && (
+                        <TouchableOpacity
+                          onPress={() => setDescriptionVisible(true)}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.linkText}>
+                            {t("project_jobs_view_full_description")}
                           </Text>
-                        )}
-                      </TouchableOpacity>
+                        </TouchableOpacity>
+                      )}
                     </View>
-                  </View>
-                )}
-              </View>
-
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>
-                  {t("field_engineer_customer_signoff")}
-                </Text>
-                {signOff ? (
-                  <View style={styles.signOffRow}>
-                    <Ionicons
-                      name={
-                        signOff.type === "skipped"
-                          ? "alert-circle-outline"
-                          : "checkmark-circle"
-                      }
-                      size={20}
-                      color={signOff.type === "skipped" ? "#c2410c" : "#17633a"}
-                    />
-                    <Text style={styles.signOffText}>
-                      {signOff.type === "skipped"
-                        ? t("project_jobs_task_signoff_skipped", {
-                            date: formatDateTime(signOff.timestamp),
-                            reason: signOff.reason,
-                          })
-                        : t("project_jobs_task_signoff_signed", {
-                            name: signOff.customerName,
-                            date: formatDateTime(signOff.timestamp),
+                  )}
+                  <ReadOnlyRow
+                    label={t("project_jobs_planned_qty")}
+                    value={task.plannedQuantity}
+                  />
+                  {(task.plannedEffortHours > 0 ||
+                    task.actualEffortHours > 0) && (
+                    <View style={styles.effortRow}>
+                      <View style={styles.effortItem}>
+                        <Text style={styles.readOnlyLabel}>
+                          {t("project_jobs_planned_effort")}
+                        </Text>
+                        <Text style={styles.readOnlyValue}>
+                          {t("project_jobs_hours_value", {
+                            hours: task.plannedEffortHours,
                           })}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={styles.signOffMutedText}>
-                    {t("project_jobs_task_signoff_none")}
-                  </Text>
-                )}
-              </View>
-
-              <View style={styles.sectionCard}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>
-                    {t("project_jobs_time_entry")}
-                  </Text>
+                        </Text>
+                      </View>
+                      <View style={styles.effortItem}>
+                        <Text style={styles.readOnlyLabel}>
+                          {t("project_jobs_actual_effort")}
+                        </Text>
+                        <Text style={styles.readOnlyValue}>
+                          {t("project_jobs_hours_value", {
+                            hours: task.actualEffortHours,
+                          })}
+                        </Text>
+                      </View>
+                    </View>
+                  )}
                 </View>
 
-                {timeEntryBlockedMessage ? (
-                  <View style={styles.noticeBox}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={20}
-                      color="#92400e"
+                <View style={styles.sectionCard}>
+                  <TouchableOpacity
+                    style={styles.doneRow}
+                    onPress={() => onToggleDone(!task.done)}
+                    disabled={savingDone}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: task.done }}
+                  >
+                    <Checkbox
+                      value={task.done}
+                      onValueChange={onToggleDone}
+                      disabled={savingDone}
+                      color={task.done ? "#17633a" : undefined}
                     />
-                    <Text style={styles.noticeText}>
-                      {timeEntryBlockedMessage}
+                    <Text style={styles.doneText}>
+                      {t("project_jobs_mark_done")}
                     </Text>
-                  </View>
-                ) : (
-                  <>
-                    <View style={styles.timeFormRow}>
-                      <View style={styles.timeDateColumn}>
-                        <Text style={styles.readOnlyLabel}>
-                          {t("project_jobs_time_date")}
-                        </Text>
-                        <CustomDateTimePicker
-                          placeholder=""
-                          value={entryDate}
-                          isTimePickerVisible={false}
-                          showClearButton={false}
-                          isDisabled={savingTime}
-                          onFilter={(date) => date && setEntryDate(date)}
-                        />
-                      </View>
-                      <View style={styles.timeHoursColumn}>
-                        <Text style={styles.readOnlyLabel}>
-                          {t("project_jobs_time_hours")}
-                        </Text>
+                    {savingDone && (
+                      <ActivityIndicator size="small" color="#005eb8" />
+                    )}
+                  </TouchableOpacity>
+
+                  {task.quantityAllowed && !!task.actualQuantityLock && (
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.readOnlyLabel}>
+                        {t("project_jobs_actual_qty")}
+                        {unitName ? ` (${unitName})` : ""}
+                      </Text>
+                      <Text style={styles.readOnlyValue}>
+                        {task.actualQuantityValue ?? 0}
+                      </Text>
+                      <Text style={styles.hintText}>
+                        {task.actualQuantityLock === "percent"
+                          ? t("project_jobs_actual_qty_from_percent")
+                          : t("project_jobs_actual_qty_from_complete")}
+                      </Text>
+                    </View>
+                  )}
+
+                  {task.quantityAllowed && !task.actualQuantityLock && (
+                    <View style={styles.inputGroup}>
+                      <Text style={styles.readOnlyLabel}>
+                        {t("project_jobs_actual_qty")}
+                        {unitName ? ` (${unitName})` : ""}
+                      </Text>
+                      <View style={styles.inlineInputRow}>
                         <TextInput
-                          style={styles.textInput}
-                          value={entryHours}
-                          onChangeText={setEntryHours}
+                          style={[styles.textInput, styles.inlineInput]}
+                          value={actualQuantityInput}
+                          onChangeText={setActualQuantityInput}
                           keyboardType="decimal-pad"
-                          editable={!savingTime}
+                          editable={!savingQuantity}
                           placeholder="0"
                           placeholderTextColor="#9ca3af"
                         />
+                        <TouchableOpacity
+                          style={[
+                            styles.primaryButton,
+                            (!actualQuantityChanged || savingQuantity) &&
+                              styles.buttonDisabled,
+                          ]}
+                          onPress={saveActualQuantity}
+                          disabled={!actualQuantityChanged || savingQuantity}
+                          accessibilityRole="button"
+                        >
+                          {savingQuantity ? (
+                            <ActivityIndicator size="small" color="#fff" />
+                          ) : (
+                            <Text style={styles.primaryButtonText}>
+                              {t("save")}
+                            </Text>
+                          )}
+                        </TouchableOpacity>
                       </View>
                     </View>
-                    <View style={styles.inputGroup}>
-                      <Text style={styles.readOnlyLabel}>
-                        {t("project_jobs_time_remark")}
-                      </Text>
-                      <TextInput
-                        style={[styles.textInput, styles.remarkInput]}
-                        value={entryRemark}
-                        onChangeText={setEntryRemark}
-                        editable={!savingTime}
-                        multiline
-                      />
-                    </View>
-                    <TouchableOpacity
-                      style={styles.billableRow}
-                      onPress={() => setEntryBillable((value) => !value)}
-                      disabled={savingTime || !task.timeBillableAllowed}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{
-                        checked: entryBillable,
-                        disabled: !task.timeBillableAllowed,
-                      }}
-                    >
-                      <Checkbox
-                        value={entryBillable}
-                        onValueChange={setEntryBillable}
-                        disabled={savingTime || !task.timeBillableAllowed}
-                        color={entryBillable ? "#005eb8" : undefined}
-                      />
-                      <Text
-                        style={[
-                          styles.billableLabel,
-                          !task.timeBillableAllowed &&
-                            styles.billableLabelLocked,
-                        ]}
-                      >
-                        {t("project_jobs_time_billable")}
-                      </Text>
-                    </TouchableOpacity>
-                    {!task.timeBillableAllowed && (
-                      <Text style={styles.hintText}>
-                        {t("project_jobs_time_billable_locked")}
-                      </Text>
-                    )}
-                    <Text style={styles.hintText}>
-                      {t("project_jobs_time_replace_hint")}
-                    </Text>
-                    {task.done && (
-                      <Text style={styles.warningHintText}>
-                        {t("project_jobs_time_task_done_hint")}
-                      </Text>
-                    )}
-                    <TouchableOpacity
-                      style={[
-                        styles.primaryButton,
-                        styles.fullWidthButton,
-                        (savingTime || !entryHours) && styles.buttonDisabled,
-                      ]}
-                      onPress={saveTimeEntry}
-                      disabled={savingTime || !entryHours}
-                      accessibilityRole="button"
-                    >
-                      {savingTime ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <Text style={styles.primaryButtonText}>
-                          {t("project_jobs_time_add")}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  </>
-                )}
+                  )}
+                </View>
 
-                <Text style={styles.subSectionTitle}>
-                  {t("project_jobs_time_entries")}
-                </Text>
-                {timeEntries.length === 0 ? (
-                  <Text style={styles.emptyText}>
-                    {t("project_jobs_no_time_entries")}
+                <View style={styles.sectionCard}>
+                  <Text style={styles.sectionTitle}>
+                    {t("field_engineer_customer_signoff")}
                   </Text>
-                ) : (
-                  timeEntries.map((entry) => (
-                    <View key={entry.key} style={styles.timeEntryRow}>
-                      <View style={styles.timeEntryText}>
-                        <Text style={styles.timeEntryDate}>
-                          {formatDate(entry.start)}
-                        </Text>
-                        {!!entry.remark && (
-                          <Text style={styles.timeEntryRemark}>
-                            {entry.remark}
+                  {signOff ? (
+                    <View style={styles.signOffRow}>
+                      <Ionicons
+                        name={
+                          signOff.type === "skipped"
+                            ? "alert-circle-outline"
+                            : "checkmark-circle"
+                        }
+                        size={20}
+                        color={
+                          signOff.type === "skipped" ? "#c2410c" : "#17633a"
+                        }
+                      />
+                      <Text style={styles.signOffText}>
+                        {signOff.type === "skipped"
+                          ? t("project_jobs_task_signoff_skipped", {
+                              date: formatDateTime(signOff.timestamp),
+                              reason: signOff.reason,
+                            })
+                          : t("project_jobs_task_signoff_signed", {
+                              name: signOff.customerName,
+                              date: formatDateTime(signOff.timestamp),
+                            })}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.signOffMutedText}>
+                      {t("project_jobs_task_signoff_none")}
+                    </Text>
+                  )}
+                </View>
+
+                <View style={styles.sectionCard}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>
+                      {t("project_jobs_time_entry")}
+                    </Text>
+                  </View>
+
+                  {timeEntryBlockedMessage ? (
+                    <View style={styles.noticeBox}>
+                      <Ionicons
+                        name="information-circle-outline"
+                        size={20}
+                        color="#92400e"
+                      />
+                      <Text style={styles.noticeText}>
+                        {timeEntryBlockedMessage}
+                      </Text>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={styles.timeFormRow}>
+                        <View style={styles.timeDateColumn}>
+                          <Text style={styles.readOnlyLabel}>
+                            {t("project_jobs_time_date")}
                           </Text>
-                        )}
+                          <CustomDateTimePicker
+                            placeholder=""
+                            value={entryDate}
+                            isTimePickerVisible={false}
+                            showClearButton={false}
+                            isDisabled={savingTime}
+                            onFilter={(date) => date && setEntryDate(date)}
+                          />
+                        </View>
+                        <View style={styles.timeHoursColumn}>
+                          <Text style={styles.readOnlyLabel}>
+                            {t("project_jobs_time_hours")}
+                          </Text>
+                          <TextInput
+                            style={styles.textInput}
+                            value={entryHours}
+                            onChangeText={setEntryHours}
+                            keyboardType="decimal-pad"
+                            editable={!savingTime}
+                            placeholder="0"
+                            placeholderTextColor="#9ca3af"
+                          />
+                        </View>
+                      </View>
+                      <View style={styles.inputGroup}>
+                        <Text style={styles.readOnlyLabel}>
+                          {t("project_jobs_time_remark")}
+                        </Text>
+                        <TextInput
+                          style={[styles.textInput, styles.remarkInput]}
+                          value={entryRemark}
+                          onChangeText={setEntryRemark}
+                          editable={!savingTime}
+                          multiline
+                        />
+                      </View>
+                      <TouchableOpacity
+                        style={styles.billableRow}
+                        onPress={() => setEntryBillable((value) => !value)}
+                        disabled={savingTime || !task.timeBillableAllowed}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{
+                          checked: entryBillable,
+                          disabled: !task.timeBillableAllowed,
+                        }}
+                      >
+                        <Checkbox
+                          value={entryBillable}
+                          onValueChange={setEntryBillable}
+                          disabled={savingTime || !task.timeBillableAllowed}
+                          color={entryBillable ? "#005eb8" : undefined}
+                        />
                         <Text
                           style={[
-                            styles.billableText,
-                            entry.billable
-                              ? styles.billableYes
-                              : styles.billableNo,
+                            styles.billableLabel,
+                            !task.timeBillableAllowed &&
+                              styles.billableLabelLocked,
                           ]}
                         >
-                          {entry.billable
-                            ? t("project_jobs_time_billable")
-                            : t("project_jobs_time_non_billable")}
+                          {t("project_jobs_time_billable")}
+                        </Text>
+                      </TouchableOpacity>
+                      {!task.timeBillableAllowed && (
+                        <Text style={styles.hintText}>
+                          {t("project_jobs_time_billable_locked")}
+                        </Text>
+                      )}
+                      <Text style={styles.hintText}>
+                        {t("project_jobs_time_replace_hint")}
+                      </Text>
+                      {task.done && (
+                        <Text style={styles.warningHintText}>
+                          {t("project_jobs_time_task_done_hint")}
+                        </Text>
+                      )}
+                      <TouchableOpacity
+                        style={[
+                          styles.primaryButton,
+                          styles.fullWidthButton,
+                          (savingTime || !entryHours) && styles.buttonDisabled,
+                        ]}
+                        onPress={saveTimeEntry}
+                        disabled={savingTime || !entryHours}
+                        accessibilityRole="button"
+                      >
+                        {savingTime ? (
+                          <ActivityIndicator size="small" color="#fff" />
+                        ) : (
+                          <Text style={styles.primaryButtonText}>
+                            {t("project_jobs_time_add")}
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                    </>
+                  )}
+
+                  <Text style={styles.subSectionTitle}>
+                    {t("project_jobs_time_entries")}
+                  </Text>
+                  {timeEntries.length === 0 ? (
+                    <Text style={styles.emptyText}>
+                      {t("project_jobs_no_time_entries")}
+                    </Text>
+                  ) : (
+                    timeEntries.map((entry) => (
+                      <View key={entry.key} style={styles.timeEntryRow}>
+                        <View style={styles.timeEntryText}>
+                          <Text style={styles.timeEntryDate}>
+                            {formatDate(entry.start)}
+                          </Text>
+                          {!!entry.remark && (
+                            <Text style={styles.timeEntryRemark}>
+                              {entry.remark}
+                            </Text>
+                          )}
+                          <Text
+                            style={[
+                              styles.billableText,
+                              entry.billable
+                                ? styles.billableYes
+                                : styles.billableNo,
+                            ]}
+                          >
+                            {entry.billable
+                              ? t("project_jobs_time_billable")
+                              : t("project_jobs_time_non_billable")}
+                          </Text>
+                        </View>
+                        <Text style={styles.timeEntryHours}>
+                          {t("project_jobs_hours_value", {
+                            hours: entry.hours,
+                          })}
                         </Text>
                       </View>
-                      <Text style={styles.timeEntryHours}>
-                        {t("project_jobs_hours_value", { hours: entry.hours })}
-                      </Text>
-                    </View>
-                  ))
-                )}
-              </View>
-            </>
-          )}
-        </ScrollView>
+                    ))
+                  )}
+                </View>
+              </>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
 
       <Modal

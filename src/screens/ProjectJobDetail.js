@@ -9,6 +9,8 @@ import React, {
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -557,6 +559,7 @@ const ProjectJobDetail = ({ route, navigation }) => {
     );
 
   const sendJobCardByEmail = async () => {
+    Keyboard.dismiss();
     const typedEmail = otherEmail.trim();
     if (typedEmail && !getEmailAddress(typedEmail)) {
       showToast(t("project_jobs_send_invalid_email"), "warning");
@@ -777,11 +780,18 @@ const ProjectJobDetail = ({ route, navigation }) => {
       },
       labels: {
         name: t("project_jobs_pdf_name"),
-        customerSignature: t("project_jobs_customer_signature"),
-        engineerSignature: t("project_jobs_engineer_signature"),
+        customerSignature: t("project_jobs_pdf_customer_signature"),
+        engineerSignature: t("project_jobs_pdf_engineer_signature"),
         notSigned: t("project_jobs_pdf_not_signed"),
         date: t("project_jobs_pdf_date"),
         statement: t("project_jobs_signoff_statement"),
+        disclaimerTitle: t("project_jobs_pdf_esign_title"),
+        disclaimer: t("project_jobs_pdf_esign_both", {
+          date: formatDate(signedAt, true),
+        }),
+        disclaimerEngineerOnly: t("project_jobs_pdf_esign_engineer_only", {
+          date: formatDate(signedAt, true),
+        }),
       },
     });
 
@@ -1438,175 +1448,182 @@ const ProjectJobDetail = ({ route, navigation }) => {
             style={styles.modalBackdrop}
             edges={["top", "right", "bottom", "left"]}
           >
-            <View style={styles.sheet}>
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetTitle}>
-                  {t("field_engineer_customer_signoff")}
-                </Text>
-                <TouchableOpacity
-                  onPress={closeSignOff}
-                  disabled={savingSignOff}
-                >
-                  <Ionicons name="close-outline" size={26} color="#111827" />
-                </TouchableOpacity>
-              </View>
-              <ScrollView
-                contentContainerStyle={styles.sheetContent}
-                keyboardShouldPersistTaps="handled"
-              >
-                {!!latestSignOff && (
-                  <View style={styles.replaceNotice}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={18}
-                      color="#005eb8"
-                    />
-                    <Text style={styles.replaceNoticeText}>
-                      {latestSignOff.type === "skipped"
-                        ? t("project_jobs_signoff_replace_skipped", {
-                            date: formatDate(latestSignOff.timestamp, true),
-                          })
-                        : t("project_jobs_signoff_replace_signed", {
-                            name: latestSignOff.customerName,
-                            date: formatDate(latestSignOff.timestamp, true),
-                          })}
-                    </Text>
-                  </View>
-                )}
-
-                <View style={styles.modeRow}>
-                  {["signature", "skip"].map((mode) => (
-                    <TouchableOpacity
-                      key={mode}
-                      style={[
-                        styles.modeButton,
-                        signOffMode === mode && styles.modeButtonActive,
-                      ]}
-                      onPress={() => setSignOffMode(mode)}
-                      accessibilityRole="button"
-                    >
-                      <Text
-                        style={[
-                          styles.modeText,
-                          signOffMode === mode && styles.modeTextActive,
-                        ]}
-                      >
-                        {mode === "signature"
-                          ? t("project_jobs_customer_signs")
-                          : t("field_engineer_customer_not_available")}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+            <KeyboardAvoidingView
+              style={styles.sheetKeyboardContainer}
+              behavior="padding"
+            >
+              <View style={styles.sheet}>
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>
+                    {t("field_engineer_customer_signoff")}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={closeSignOff}
+                    disabled={savingSignOff}
+                  >
+                    <Ionicons name="close-outline" size={26} color="#111827" />
+                  </TouchableOpacity>
                 </View>
+                <ScrollView
+                  contentContainerStyle={styles.sheetContent}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {!!latestSignOff && (
+                    <View style={styles.replaceNotice}>
+                      <Ionicons
+                        name="information-circle-outline"
+                        size={18}
+                        color="#005eb8"
+                      />
+                      <Text style={styles.replaceNoticeText}>
+                        {latestSignOff.type === "skipped"
+                          ? t("project_jobs_signoff_replace_skipped", {
+                              date: formatDate(latestSignOff.timestamp, true),
+                            })
+                          : t("project_jobs_signoff_replace_signed", {
+                              name: latestSignOff.customerName,
+                              date: formatDate(latestSignOff.timestamp, true),
+                            })}
+                      </Text>
+                    </View>
+                  )}
 
-                {signOffMode === "signature" ? (
-                  <View>
+                  <View style={styles.modeRow}>
+                    {["signature", "skip"].map((mode) => (
+                      <TouchableOpacity
+                        key={mode}
+                        style={[
+                          styles.modeButton,
+                          signOffMode === mode && styles.modeButtonActive,
+                        ]}
+                        onPress={() => setSignOffMode(mode)}
+                        accessibilityRole="button"
+                      >
+                        <Text
+                          style={[
+                            styles.modeText,
+                            signOffMode === mode && styles.modeTextActive,
+                          ]}
+                        >
+                          {mode === "signature"
+                            ? t("project_jobs_customer_signs")
+                            : t("field_engineer_customer_not_available")}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  {signOffMode === "signature" ? (
+                    <View>
+                      <Text style={styles.detailLabel}>
+                        {t("field_engineer_customer_name")}
+                      </Text>
+                      <TextInput
+                        style={styles.input}
+                        value={customerSignOffName}
+                        onChangeText={setCustomerSignOffName}
+                        placeholder={t(
+                          "field_engineer_customer_name_placeholder"
+                        )}
+                        placeholderTextColor="#8a94a6"
+                      />
+                      <Text style={styles.detailLabel}>
+                        {t("field_engineer_customer_signature")}
+                      </Text>
+                      <Text style={styles.statementText}>
+                        {t("project_jobs_signoff_statement")}
+                      </Text>
+                      <SignatureField
+                        title={t("project_jobs_customer_signature")}
+                        paths={signaturePaths}
+                        onChange={updateCustomerSignature}
+                        labels={signatureFieldLabels}
+                      />
+                    </View>
+                  ) : (
+                    <View>
+                      <Text style={styles.detailLabel}>
+                        {t("field_engineer_skip_reason")}
+                      </Text>
+                      <TextInput
+                        style={[styles.input, styles.multilineInput]}
+                        value={skipReason}
+                        onChangeText={setSkipReason}
+                        placeholder={t(
+                          "field_engineer_skip_reason_placeholder"
+                        )}
+                        placeholderTextColor="#8a94a6"
+                        multiline={true}
+                      />
+                      <View style={styles.reasonChips}>
+                        {DEFAULT_SIGN_OFF_SKIP_REASONS.map((reason) => (
+                          <TouchableOpacity
+                            key={reason}
+                            style={styles.reasonChip}
+                            onPress={() => setSkipReason(reason)}
+                            accessibilityRole="button"
+                          >
+                            <Text style={styles.reasonChipText}>{reason}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+
+                  <View style={styles.engineerSignOffBlock}>
                     <Text style={styles.detailLabel}>
-                      {t("field_engineer_customer_name")}
+                      {t("project_jobs_engineer_signature")}
                     </Text>
-                    <TextInput
-                      style={styles.input}
-                      value={customerSignOffName}
-                      onChangeText={setCustomerSignOffName}
-                      placeholder={t(
-                        "field_engineer_customer_name_placeholder"
-                      )}
-                      placeholderTextColor="#8a94a6"
-                    />
-                    <Text style={styles.detailLabel}>
-                      {t("field_engineer_customer_signature")}
-                    </Text>
-                    <Text style={styles.statementText}>
-                      {t("project_jobs_signoff_statement")}
+                    <Text style={styles.engineerNameText}>
+                      {getPersonDisplayName(loggedInUserInfo)}
                     </Text>
                     <SignatureField
-                      title={t("project_jobs_customer_signature")}
-                      paths={signaturePaths}
-                      onChange={updateCustomerSignature}
+                      title={t("project_jobs_engineer_signature")}
+                      paths={engineerSignaturePaths}
+                      onChange={updateEngineerSignature}
                       labels={signatureFieldLabels}
                     />
                   </View>
-                ) : (
-                  <View>
-                    <Text style={styles.detailLabel}>
-                      {t("field_engineer_skip_reason")}
-                    </Text>
-                    <TextInput
-                      style={[styles.input, styles.multilineInput]}
-                      value={skipReason}
-                      onChangeText={setSkipReason}
-                      placeholder={t("field_engineer_skip_reason_placeholder")}
-                      placeholderTextColor="#8a94a6"
-                      multiline={true}
-                    />
-                    <View style={styles.reasonChips}>
-                      {DEFAULT_SIGN_OFF_SKIP_REASONS.map((reason) => (
-                        <TouchableOpacity
-                          key={reason}
-                          style={styles.reasonChip}
-                          onPress={() => setSkipReason(reason)}
-                          accessibilityRole="button"
-                        >
-                          <Text style={styles.reasonChipText}>{reason}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-                )}
 
-                <View style={styles.engineerSignOffBlock}>
-                  <Text style={styles.detailLabel}>
-                    {t("project_jobs_engineer_signature")}
-                  </Text>
-                  <Text style={styles.engineerNameText}>
-                    {getPersonDisplayName(loggedInUserInfo)}
-                  </Text>
-                  <SignatureField
-                    title={t("project_jobs_engineer_signature")}
-                    paths={engineerSignaturePaths}
-                    onChange={updateEngineerSignature}
-                    labels={signatureFieldLabels}
-                  />
-                </View>
-
-                {savingSignOff ? (
-                  <Text style={styles.mutedText}>
-                    {t("project_jobs_signoff_saving")}
-                  </Text>
-                ) : (
-                  !!signOffMissingItems.length && (
-                    <Text style={styles.missingText}>
-                      {t("project_jobs_signoff_still_needed", {
-                        items: signOffMissingItems.join(", "),
-                      })}
-                    </Text>
-                  )
-                )}
-                <TouchableOpacity
-                  style={[
-                    styles.primaryButton,
-                    !canSaveSignOff && styles.actionButtonDisabled,
-                  ]}
-                  onPress={
-                    signOffMode === "signature"
-                      ? saveSignatureSignOff
-                      : saveSkippedSignOff
-                  }
-                  disabled={!canSaveSignOff}
-                  accessibilityRole="button"
-                >
                   {savingSignOff ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>
-                      {signOffMode === "signature"
-                        ? t("field_engineer_save_signoff")
-                        : t("field_engineer_save_skip_reason")}
+                    <Text style={styles.mutedText}>
+                      {t("project_jobs_signoff_saving")}
                     </Text>
+                  ) : (
+                    !!signOffMissingItems.length && (
+                      <Text style={styles.missingText}>
+                        {t("project_jobs_signoff_still_needed", {
+                          items: signOffMissingItems.join(", "),
+                        })}
+                      </Text>
+                    )
                   )}
-                </TouchableOpacity>
-              </ScrollView>
-            </View>
+                  <TouchableOpacity
+                    style={[
+                      styles.primaryButton,
+                      !canSaveSignOff && styles.actionButtonDisabled,
+                    ]}
+                    onPress={
+                      signOffMode === "signature"
+                        ? saveSignatureSignOff
+                        : saveSkippedSignOff
+                    }
+                    disabled={!canSaveSignOff}
+                    accessibilityRole="button"
+                  >
+                    {savingSignOff ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Text style={styles.primaryButtonText}>
+                        {signOffMode === "signature"
+                          ? t("field_engineer_save_signoff")
+                          : t("field_engineer_save_skip_reason")}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </ScrollView>
+              </View>
+            </KeyboardAvoidingView>
           </SafeAreaView>
         </Modal>
 
@@ -1620,129 +1637,138 @@ const ProjectJobDetail = ({ route, navigation }) => {
             style={styles.modalBackdrop}
             edges={["top", "right", "bottom", "left"]}
           >
-            <View style={styles.sheet}>
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetTitle}>
-                  {t("project_jobs_send_job_card")}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => setSendVisible(false)}
-                  disabled={sendingJobCard}
-                >
-                  <Ionicons name="close-outline" size={26} color="#111827" />
-                </TouchableOpacity>
-              </View>
-              <ScrollView
-                contentContainerStyle={styles.sheetContent}
-                keyboardShouldPersistTaps="handled"
-              >
-                <Text style={styles.mutedText}>
-                  {currentSignedJobCard
-                    ? t("project_jobs_send_signed_copy")
-                    : t("project_jobs_send_unsigned_copy")}
-                </Text>
-                <Text style={styles.detailLabel}>
-                  {t("project_jobs_send_to")}
-                </Text>
-                {loadingRecipients ? (
-                  <ActivityIndicator size="small" color="#005eb8" />
-                ) : (
-                  sendRecipients.map((recipient) => {
-                    const selected = selectedRecipientKeys.includes(
-                      recipient.key
-                    );
-                    return (
-                      <TouchableOpacity
-                        key={recipient.key}
-                        style={styles.recipientRow}
-                        onPress={() => toggleRecipient(recipient.key)}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: selected }}
-                      >
-                        <Ionicons
-                          name={selected ? "checkbox" : "square-outline"}
-                          size={22}
-                          color="#005eb8"
-                        />
-                        <View style={styles.detailTextContainer}>
-                          <Text style={styles.reviewItemTitle}>
-                            {recipient.label}
-                          </Text>
-                          <Text style={styles.mutedText}>
-                            {[recipient.name, recipient.email]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })
-                )}
-                {!loadingRecipients && !!managerUnavailable && (
-                  <View
-                    style={[styles.recipientRow, styles.recipientRowDisabled]}
-                  >
-                    <Ionicons name="square-outline" size={22} color="#9ca3af" />
-                    <View style={styles.detailTextContainer}>
-                      <Text style={styles.reviewItemTitle}>
-                        {t("project_jobs_send_my_manager")}
-                      </Text>
-                      <Text style={styles.mutedText}>
-                        {managerUnavailable === "email"
-                          ? t("project_jobs_send_manager_no_email", {
-                              name: managerName,
-                            })
-                          : t("project_jobs_send_manager_missing")}
-                      </Text>
-                    </View>
-                  </View>
-                )}
-                <Text style={styles.detailLabel}>
-                  {t("project_jobs_send_other_email")}
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={otherEmail}
-                  onChangeText={setOtherEmail}
-                  placeholder="name@example.com"
-                  placeholderTextColor="#8a94a6"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <TouchableOpacity
-                  style={[
-                    styles.primaryButton,
-                    sendingJobCard && styles.actionButtonDisabled,
-                  ]}
-                  onPress={sendJobCardByEmail}
-                  disabled={sendingJobCard}
-                  accessibilityRole="button"
-                >
-                  {sendingJobCard ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <>
-                      <Ionicons name="send-outline" size={20} color="#fff" />
-                      <Text style={styles.primaryButtonText}>
-                        {t("project_jobs_send_email")}
-                      </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.secondaryButton}
-                  onPress={shareJobCardFromSheet}
-                  disabled={sendingJobCard}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="share-outline" size={20} color="#005eb8" />
-                  <Text style={styles.secondaryButtonText}>
-                    {t("project_jobs_share_other_app")}
+            <KeyboardAvoidingView
+              style={styles.sheetKeyboardContainer}
+              behavior="padding"
+            >
+              <View style={styles.sheet}>
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>
+                    {t("project_jobs_send_job_card")}
                   </Text>
-                </TouchableOpacity>
-              </ScrollView>
-            </View>
+                  <TouchableOpacity
+                    onPress={() => setSendVisible(false)}
+                    disabled={sendingJobCard}
+                  >
+                    <Ionicons name="close-outline" size={26} color="#111827" />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView
+                  contentContainerStyle={styles.sheetContent}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <Text style={styles.mutedText}>
+                    {currentSignedJobCard
+                      ? t("project_jobs_send_signed_copy")
+                      : t("project_jobs_send_unsigned_copy")}
+                  </Text>
+                  <Text style={styles.detailLabel}>
+                    {t("project_jobs_send_to")}
+                  </Text>
+                  {loadingRecipients ? (
+                    <ActivityIndicator size="small" color="#005eb8" />
+                  ) : (
+                    sendRecipients.map((recipient) => {
+                      const selected = selectedRecipientKeys.includes(
+                        recipient.key
+                      );
+                      return (
+                        <TouchableOpacity
+                          key={recipient.key}
+                          style={styles.recipientRow}
+                          onPress={() => toggleRecipient(recipient.key)}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: selected }}
+                        >
+                          <Ionicons
+                            name={selected ? "checkbox" : "square-outline"}
+                            size={22}
+                            color="#005eb8"
+                          />
+                          <View style={styles.detailTextContainer}>
+                            <Text style={styles.reviewItemTitle}>
+                              {recipient.label}
+                            </Text>
+                            <Text style={styles.mutedText}>
+                              {[recipient.name, recipient.email]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
+                  {!loadingRecipients && !!managerUnavailable && (
+                    <View
+                      style={[styles.recipientRow, styles.recipientRowDisabled]}
+                    >
+                      <Ionicons
+                        name="square-outline"
+                        size={22}
+                        color="#9ca3af"
+                      />
+                      <View style={styles.detailTextContainer}>
+                        <Text style={styles.reviewItemTitle}>
+                          {t("project_jobs_send_my_manager")}
+                        </Text>
+                        <Text style={styles.mutedText}>
+                          {managerUnavailable === "email"
+                            ? t("project_jobs_send_manager_no_email", {
+                                name: managerName,
+                              })
+                            : t("project_jobs_send_manager_missing")}
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                  <Text style={styles.detailLabel}>
+                    {t("project_jobs_send_other_email")}
+                  </Text>
+                  <TextInput
+                    style={styles.input}
+                    value={otherEmail}
+                    onChangeText={setOtherEmail}
+                    placeholder="name@example.com"
+                    placeholderTextColor="#8a94a6"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                  <TouchableOpacity
+                    style={[
+                      styles.primaryButton,
+                      sendingJobCard && styles.actionButtonDisabled,
+                    ]}
+                    onPress={sendJobCardByEmail}
+                    disabled={sendingJobCard}
+                    accessibilityRole="button"
+                  >
+                    {sendingJobCard ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <>
+                        <Ionicons name="send-outline" size={20} color="#fff" />
+                        <Text style={styles.primaryButtonText}>
+                          {t("project_jobs_send_email")}
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.secondaryButton}
+                    onPress={shareJobCardFromSheet}
+                    disabled={sendingJobCard}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="share-outline" size={20} color="#005eb8" />
+                    <Text style={styles.secondaryButtonText}>
+                      {t("project_jobs_share_other_app")}
+                    </Text>
+                  </TouchableOpacity>
+                </ScrollView>
+              </View>
+            </KeyboardAvoidingView>
           </SafeAreaView>
         </Modal>
       </SafeAreaView>
@@ -2054,6 +2080,10 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(15, 23, 42, 0.35)",
+    justifyContent: "flex-end",
+  },
+  sheetKeyboardContainer: {
+    flex: 1,
     justifyContent: "flex-end",
   },
   sheet: {
