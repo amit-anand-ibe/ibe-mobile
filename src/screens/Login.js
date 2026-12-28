@@ -1,9 +1,10 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -14,11 +15,11 @@ import {
 
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
+import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
 import Checkbox from "expo-checkbox";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-import Loader from "../components/Loader";
 import { API_ENDPOINTS, APP, LOGIN_INPUTS_MAXLENGTH } from "../constants";
 import { fetchData } from "../utils/APIUtils";
 import { showToast } from "../utils/MessageUtils";
@@ -29,6 +30,7 @@ import {
 } from "../utils/ScreenUtils";
 import { useCommonStyles } from "../styles/common";
 import { LoggedInUserInfoContext } from "../../context/LoggedInUserInfoContext";
+import { StartupContext } from "../../context/StartupContext";
 import ibeLogo from "../assets/images/ibe-logo.jpg";
 
 /**
@@ -53,7 +55,10 @@ const Login = ({ navigation }) => {
     showPassword: false,
     rememberMe: false,
   });
+  const finishStartup = useContext(StartupContext);
+
   const [isLoading, setIsLoading] = useState(false);
+  const [isAutoLogin, setIsAutoLogin] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
 
   const { username, password, clientId, showPassword, rememberMe } = formData;
@@ -122,11 +127,15 @@ const Login = ({ navigation }) => {
 
       // If all stored credentials are available, attempt automatic login
       if (storedUsername && storedClientId && storedPassword) {
+        setIsAutoLogin(true);
         await onPressLogin(storedUsername, storedPassword, storedClientId);
       }
     } catch (error) {
       // Log any error encountered during the retrieval process
       console.error("Error retrieving stored credentials:", error);
+    } finally {
+      setIsAutoLogin(false);
+      finishStartup();
     }
   }, []);
 
@@ -367,13 +376,18 @@ const Login = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={common.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="padding"
       testID="login-screen"
     >
+      <StatusBar style="dark" />
       {!isKeyboardVisible && (
         <View style={styles.header}>
           <Image
-            style={{ width: logoWidth }}
+            style={{
+              width: logoWidth,
+              height: undefined,
+              aspectRatio: 861 / 316,
+            }}
             source={ibeLogo}
             resizeMode="contain"
             accessibilityLabel="ibe logo"
@@ -444,13 +458,29 @@ const Login = ({ navigation }) => {
         <Pressable
           style={styles.loginButton}
           onPress={() => onPressLogin(username, password, clientId)}
+          disabled={isLoading}
           accessibilityRole="button"
           accessibilityLabel={t("login_button_text")}
         >
           <Text style={styles.loginButtonText}>{t("login_button_text")}</Text>
         </Pressable>
-        {isLoading && <Loader />}
       </View>
+
+      <Modal
+        visible={isLoading && !isAutoLogin}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {}}
+      >
+        <View style={styles.loadingOverlay} testID="login-loading">
+          <ActivityIndicator
+            size="large"
+            color="#005eb8"
+            accessibilityLabel={t("login_signing_in")}
+          />
+        </View>
+      </Modal>
 
       {/* Conditional Footer Rendering */}
       {!isKeyboardVisible && (
@@ -567,6 +597,12 @@ const styles = StyleSheet.create({
     color: "#4b5563",
     fontSize: isSmallDevice ? 12 : isMediumDevice ? 14 : 16,
     fontWeight: "600",
+  },
+  loadingOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(17, 24, 39, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
 

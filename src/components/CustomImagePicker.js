@@ -1,7 +1,15 @@
 /* global require */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
@@ -27,7 +35,6 @@ import { changeDateToAPIFormat } from "../utils/FormatUtils";
 import { showToast } from "../utils/MessageUtils";
 import updateFields, { handleBackNavigation } from "../utils/UpdateUtils";
 
-import Loader from "./Loader";
 import CustomButton from "./CustomButton";
 import CustomBackButton from "./CustomBackButton";
 import ScreenHeader from "./ScreenHeader";
@@ -574,7 +581,17 @@ const CustomImagePicker = ({ route, navigation }) => {
           onPress={openCameraAsync}
         />
         </View>
-        {isLoading && <Loader />}
+        <Modal
+          visible={isLoading}
+          transparent={true}
+          animationType="fade"
+          statusBarTranslucent={true}
+          onRequestClose={() => {}}
+        >
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator size="large" color="#005eb8" />
+          </View>
+        </Modal>
       </SafeAreaView>
     </View>
   );
@@ -583,6 +600,12 @@ const CustomImagePicker = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  loadingOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(17, 24, 39, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerRightContainer: {
     flexDirection: "row",

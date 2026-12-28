@@ -15,6 +15,7 @@
   "login_clientId_placeholder": "ग्राहक आईडी",
   "login_rememberMe_text": "मुझे याद रखें",
   "login_button_text": "लॉगिन",
+  "login_signing_in": "साइन इन हो रहा है...",
   "login_version_text": "संस्करण",
   "login_username_required": "उपयोगकर्ता नाम आवश्यक है।",
   "login_password_required": "पासवर्ड आवश्यक है।",

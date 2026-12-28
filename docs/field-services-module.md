@@ -14,6 +14,7 @@ Access is controlled from the logged-in user's `accessRoles` value.
 | --- | --- |
 | `FieldServices` | Shows the Jobs card and allows the user to work with assigned jobs. |
 | `FieldServicesAdmin` | Shows the Jobs card and the Job Settings menu. Admin access implies normal Field Services access. |
+| `ProjectJobs` | Shows the Project Jobs card. Independent of the Field Services roles; give both values to see both cards. |
 
 The app checks `accessRoles` / `User-accessRoles`. It does not use `User-access`, because that field is a boolean.
 
@@ -63,6 +64,68 @@ The Job Detail screen is the main execution workspace. It displays:
 - Status progression
 - Status history
 - Additional information
+
+### Project Jobs
+
+The Home screen shows a Project Jobs card directly below Jobs for users with the `ProjectJobs` access role. It lists open projects for the logged-in person, matching the web "Search List Projects" screen:
+
+| Rule | Condition |
+| --- | --- |
+| Open | `ProjectWBS-percentComplete != 100` |
+| Mine | `ProjectWBS-assigned` contains the person (projects the person only leads are not listed) |
+
+Each project shows Project ID, customer, description, planned finish, and percent complete. The search box filters the loaded projects by Project ID, customer, or description.
+
+#### Project Detail
+
+Tapping a project opens Project Detail. The header shows the customer, Project ID, % complete, description, project leader, planned start–finish and Site (`ProjectWBS-location`, with a Navigate icon) — each line hidden when empty; there is no SLA section.
+
+| Section | Content and source |
+| --- | --- |
+| Customer Information | Customer, contact, email, phone, alternate contact (`ProjectWBS-alternateContact`), customer location (hidden when the customer has no address; the project site is shown in the header instead). Email, phone and location rows have Email, Call and Navigate icons. Contact is the project billing contact (`ProjectWBS-billingContactID`), falling back to the customer's primary contact. |
+| Job Documents | Scope of Work (the review items Job Detail resolves: review templates plus `src/config/fieldServiceReviewOverrides.js`, excluding the Job Card) and one Job Card row ("Not printed yet. Print it in iBE Web." when missing). Once signed, the Job Card row opens the signed copy and shows "Signed". Each row shows View, or "Not available". |
+| Tasks | Tasks with `Task-projectWbsID` = project id and `Task-billingMilestone` not true, intStatus 0 or 1. Shows service, description, planned and actual quantity, and a Done or Open status label (`Task-percentComplete` = 100). The whole row opens Task Detail. |
+| Customer Sign-Off | Sign-off status, Collect Customer Sign-Off, Send Job Card. |
+
+Job Card and sign-off rules:
+
+- The original Job Card is `ProjectWBS-jobCardID`, printed from iBE Web (Job Traveller).
+- Project Task Detail shows a read-only Customer Sign-Off card: signed by whom and when, skipped with the reason, or not collected yet.
+- On iOS the Job Card opens in the app. On Android it opens through the share sheet.
+- Collect / Update Customer Sign-Off is greyed out, and shows the reason when tapped, if the project has no tasks, has no Job Card, or the Job Card has not been opened since the project screen was opened.
+- Every sign-off is new: signatures always start empty, and saving replaces the previous sign-off. When updating, the sheet shows "Last signed by <name> on <date>. Signing again replaces it." (or the skipped date). Old signatures are never reused.
+- The sheet has two modes, Customer Signs and Customer Not Available. Customer Signs needs the customer's name (filled from the last sign-off or the project contact) and signature; Customer Not Available needs a reason. The engineer's signature is always required, and the engineer's name comes from the logged-in user. Switching modes keeps what was entered.
+- The Job Card's own acceptance text ("Signing of this document shall constitute acceptance of the project as stated above. This document serves as a proof of delivery for invoicing purposes and closes the order.") is shown above the customer signature in the app and printed once under the Project ID on the sign-off page.
+- Save stays disabled until everything needed is filled in, with a "Still needed: …" line listing what is missing.
+- Each signature is a "Tap to sign" box (`src/components/SignatureField.js`). Once signed it shows the signature with "Tap to change". Tapping opens a full-screen signing view with the current signature and Clear, Cancel and Done at the bottom. Done keeps what is on the pad (an empty pad removes the signature); Cancel leaves it unchanged. Scrolling the sheet cannot draw on a signature.
+- The confirm pop-up warns when tasks are not done ("2 of 5 tasks are not done. Sign off anyway?"). It warns but does not block.
+- After a successful save the app asks "Send the signed Job Card now?" and opens the Send sheet with the customer contact ticked (or Me when the customer has no email). It is not offered when some tasks failed to save.
+- The added sign-off page is titled "Job Information Card Sign-Off" and carries the Project ID, the acceptance text, then "Signature of Service Engineer / ZEISS" and "Signature of Customer / Company" boxes, each with name and date (the same wording as the printed card). Signatures are drawn as vector paths, centred and scaled to the box. When the customer did not sign, their box shows "Customer did not sign: <reason>" with no name or date line.
+- A grey "Electronic sign-off" box with an info icon closes the page. It says the signatures were captured electronically on a digital device on the sign-off date and time, and that the printed signature lines on the Job Information Card are not required. When the customer did not sign, it says only the engineer signed electronically and the customer signature was not collected. It does not quote a page number, because the printed signing section can fall on any page of the card.
+- On save, the app builds a signed Job Card PDF on the device (`src/utils/JobCardPdfUtils.js`, pdf-lib). It is the original Job Card plus the sign-off page (or the skip reason in place of the customer signature). If the original is not a PDF, the signed file is the sign-off page alone.
+- The signed PDF is uploaded as `JobCard-Signed-<projectId>-<yyyyMMdd-HHmmss>.pdf` and added to `ProjectWBS-files`. The original stays as it is. The newest `JobCard-Signed-` file in the project's files is the signed copy.
+- The app shows one Job Card. It uses the signed copy only when it was created after the current original; the creation time is read from the attachment ids. If the Job Card was reprinted in web after the last sign-off, the row opens the new original with "Reprinted after the last sign-off. Collect sign-off again." If there is no original, a signed copy is ignored and sign-off stays blocked.
+- Viewing the Job Card (original or signed) counts as viewed. If the project's Job Card changes on refresh, it must be viewed again. Re-signing always starts from the original, never from an earlier signed copy.
+- One customer signature (or skip reason) is uploaded once and recorded on every task of the project, in each task's `FieldServiceExecution.signOff` with a sign-off history entry. The task's checklist, photos and status are kept. The same sign-off then shows on each task's Job Detail screen.
+- Send Job Card opens a sheet with checkboxes for Me (logged-in person's preferred email), My Manager (`Resource-manager` of the employee record; when there is no manager, or the manager has no email, the row is shown greyed with "No manager is assigned on your employee record." or "Your manager <name> has no email address.") and the customer contact, plus an Other email field. More than one recipient can be chosen. It emails the same file the Job Card row opens (signed copy, otherwise the original), through `MailApi.sendMailWithFiles`, linked to the project. "Share with another app" opens the device share sheet as a fallback.
+- If some tasks fail to save, the screen reports how many were saved; pulling to refresh shows the current state.
+
+#### Task Detail
+
+Tapping a task in Project Detail opens Task Detail. Project Detail reloads when the user comes back, so Done and quantities are current.
+
+| Area | Behavior |
+| --- | --- |
+| Read-only | Service, description (first lines, with View full description opening a pop-up that also shows `Task-remark`), planned quantity, planned and actual effort in hours (shown only when either is set). |
+| Done | Checking sets `Task-percentComplete` = 100, `Task-dates-actualFinish` = now, `Task-remainingEffort` = 0, and `actualStart` if it is empty. Unchecking asks for confirmation, then sets `percentComplete` = 0 and clears `actualFinish`. Per-resource progress on `Task-resources` is not changed (the web does change it). |
+| Actual Qty | Saves `Task-quantities-actualQuantity` as `{quantity, unit}`, keeping the existing unit (actual, else planned). Hidden when the task type does not allow quantities. Read-only, with a note, when the server would overwrite it: task type `actualQtyUpdate` = 2 (calculated from % complete, always) or 4 (set to the planned quantity once the task is 100% complete, while the task is done). The same server rule applies to web saves. |
+| Time Entry | Date, hours (more than 0, up to 24), remark and Billable. Saved through `/api/invoke` `TimeConfirmationApi.createEntryForTaskDate`, the same call the web uses, for the logged-in user's employee. The server finds or creates the timesheet that covers the date. Billable and non-billable time are separate lines: saving again for the same date and billable choice replaces that day's entry. On a done task a warning says not to enter time after the finish date (it does not block, as on web). |
+| Billable | Defaults like the web time pop-up: the user's own resource line billable flag (or the task's billable flag when the task is open to all resources and the user has no line). It is greyed out as non-billable, with a note, when the server would record the time as non-billable anyway: the task is not billable, or the user's resource line is not billable and the task is not open to all resources. Quantity-based task types have non-billable resource lines, so their time is always non-billable. |
+| My Time Entries | The user's entries on this task, read from `TimeConfirmation` (`tasks[].items[]`), newest first, with the remark (the first text in the user's language) and a read-only Billable or Non-billable label from the timesheet task line. |
+
+Time entry is blocked, with a message, when the user has no employee record, the task type does not allow time recording, or the user is not an active resource on the task and the task is not open to all resources. Server errors, such as a submitted timesheet, are shown as returned.
+
+The selected date is sent as 12:00 local time in UTC, so the day does not shift across time zones.
 
 ## My Tasks Rule
 

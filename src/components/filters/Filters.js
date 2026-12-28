@@ -4,7 +4,6 @@ import {
   ScrollView,
   View,
   KeyboardAvoidingView,
-  Platform,
   Text,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -393,7 +392,7 @@ const Filters = ({ route, navigation }) => {
       <SafeAreaView style={styles.container} edges={["right", "bottom", "left"]}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          behavior="padding"
           keyboardVerticalOffset={20}
         >
           <ScrollView>

@@ -22,6 +22,7 @@ import {
   TimesheetForceRefreshProvider,
 } from "./context/ForceRefreshContext";
 import { RequestQueueProvider } from "./context/RequestQueueContext";
+import { StartupContext } from "./context/StartupContext";
 import {
   AbsenceSaveProvider,
   ExpenseSaveProvider,
@@ -33,6 +34,8 @@ import AppSplashScreen from "./src/components/AppSplashScreen";
 import OfflineView from "./src/components/offline/OfflineView";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const STARTUP_MAX_WAIT_MS = 20000;
 
 /**
  * Function to get the initial language of the device/platform.
@@ -74,6 +77,16 @@ const getInitialLanguage = async () => {
 const App = () => {
   const [appReady, setAppReady] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
+  const [startupDone, setStartupDone] = useState(false);
+
+  const finishStartup = useCallback(() => {
+    setStartupDone(true);
+  }, []);
+
+  useEffect(() => {
+    const startupTimeout = setTimeout(finishStartup, STARTUP_MAX_WAIT_MS);
+    return () => clearTimeout(startupTimeout);
+  }, [finishStartup]);
 
   useEffect(() => {
     /**
@@ -108,16 +121,18 @@ const App = () => {
       {/* RootSiblingParent is used for displaying modals and other components outside of the regular component hierarchy */}
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         {/* SafeAreaProvider ensures that content doesn't overlap system insets (e.g., status bar, notch) */}
-        <Providers>
-          {/* Providers component wraps the app with various context providers */}
-          {appReady && <MainNavigator />}
-          {/* MainNavigator is the main navigation component */}
-          {appReady && <OfflineView />}
-          {/* OfflineView is a component to handle offline state */}
-        </Providers>
+        <StartupContext.Provider value={finishStartup}>
+          <Providers>
+            {/* Providers component wraps the app with various context providers */}
+            {appReady && <MainNavigator />}
+            {/* MainNavigator is the main navigation component */}
+            {appReady && <OfflineView />}
+            {/* OfflineView is a component to handle offline state */}
+          </Providers>
+        </StartupContext.Provider>
         <AppSplashScreen
           visible={splashVisible}
-          ready={appReady}
+          ready={appReady && startupDone}
           onFinish={handleSplashFinish}
         />
       </SafeAreaProvider>

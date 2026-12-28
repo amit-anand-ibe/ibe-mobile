@@ -20,6 +20,9 @@ import FieldEngineerPolicyList from "../screens/FieldEngineerPolicyList";
 import FieldEngineerReviewTemplateEdit from "../screens/FieldEngineerReviewTemplateEdit";
 import FieldEngineerReviewTemplateList from "../screens/FieldEngineerReviewTemplateList";
 import FieldEngineerTaskDetail from "../screens/FieldEngineerTaskDetail";
+import ProjectJobs from "../screens/ProjectJobs";
+import ProjectJobDetail from "../screens/ProjectJobDetail";
+import ProjectTaskDetail from "../screens/ProjectTaskDetail";
 import User from "../screens/User";
 import Approval from "../screens/Approval";
 import Help from "../screens/Help";
@@ -182,6 +185,21 @@ const MainNavigator = () => {
         <Stack.Screen
           name="FieldEngineerTaskDetail"
           component={FieldEngineerTaskDetail}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="ProjectJobs"
+          component={ProjectJobs}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="ProjectJobDetail"
+          component={ProjectJobDetail}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="ProjectTaskDetail"
+          component={ProjectTaskDetail}
           options={{ headerShown: false }}
         />
 

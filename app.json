@@ -2,15 +2,10 @@
   "expo": {
     "name": "ibe-mobile",
     "slug": "ibe-mobile",
-    "version": "1.1.0",
+    "version": "1.1.2",
     "orientation": "portrait",
     "icon": "./src/assets/images/ibe-icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./src/assets/images/ibe-splash-white.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -51,13 +46,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#232323",
-          "image": "./src/assets/images/ibe-splash-white.png",
+          "backgroundColor": "#ffffff",
+          "image": "./src/assets/images/ibe-splash.png",
           "dark": {
-            "image": "./src/assets/images/ibe-splash-white.png",
-            "backgroundColor": "#000000"
+            "image": "./src/assets/images/ibe-splash.png",
+            "backgroundColor": "#ffffff"
           },
-          "imageWidth": 200
+          "imageWidth": 220
         }
       ],
       "@react-native-community/datetimepicker",

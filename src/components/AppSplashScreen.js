@@ -1,51 +1,16 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
+  ActivityIndicator,
   Animated,
-  Easing,
   Image,
+  Modal,
   StyleSheet,
-  View,
 } from "react-native";
 import PropTypes from "prop-types";
-import splashImage from "../assets/images/ibe-splash-white.png";
-
-const SPLASH_IMAGE = splashImage;
+import splashImage from "../assets/images/ibe-splash.png";
 
 const AppSplashScreen = ({ visible, ready, onFinish }) => {
-  const rotateValue = useRef(new Animated.Value(0)).current;
   const fadeValue = useRef(new Animated.Value(1)).current;
-
-  const rotateInterpolate = useMemo(
-    () =>
-      rotateValue.interpolate({
-        inputRange: [0, 1],
-        outputRange: ["0deg", "360deg"],
-      }),
-    [rotateValue]
-  );
-
-  useEffect(() => {
-    if (!visible) {
-      return undefined;
-    }
-
-    const rotationLoop = Animated.loop(
-      Animated.timing(rotateValue, {
-        toValue: 1,
-        duration: 2200,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      })
-    );
-
-    rotationLoop.start();
-
-    return () => {
-      rotationLoop.stop();
-      rotateValue.stopAnimation();
-      rotateValue.setValue(0);
-    };
-  }, [rotateValue, visible]);
 
   useEffect(() => {
     if (!visible || !ready) {
@@ -62,7 +27,7 @@ const AppSplashScreen = ({ visible, ready, onFinish }) => {
           onFinish();
         }
       });
-    }, 250);
+    }, 150);
 
     return () => clearTimeout(fadeTimeout);
   }, [fadeValue, onFinish, ready, visible]);
@@ -72,18 +37,26 @@ const AppSplashScreen = ({ visible, ready, onFinish }) => {
   }
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.container, { opacity: fadeValue }]}
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={() => {}}
     >
-      <View style={styles.imageWrapper}>
-        <Animated.Image
-          source={SPLASH_IMAGE}
-          style={[styles.image, { transform: [{ rotate: rotateInterpolate }] }]}
-          resizeMode="contain"
+      <Animated.View
+        style={[styles.container, { opacity: fadeValue }]}
+        testID="app-splash"
+      >
+        <Image source={splashImage} style={styles.image} resizeMode="contain" />
+        <ActivityIndicator
+          style={styles.indicator}
+          size="small"
+          color="#005eb8"
         />
-      </View>
-    </Animated.View>
+      </Animated.View>
+    </Modal>
   );
 };
 
@@ -93,28 +66,20 @@ AppSplashScreen.propTypes = {
   visible: PropTypes.bool.isRequired,
 };
 
-const imageSource = Image.resolveAssetSource(SPLASH_IMAGE);
-const imageAspectRatio =
-  imageSource && imageSource.width && imageSource.height
-    ? imageSource.width / imageSource.height
-    : 1;
-
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    flex: 1,
     alignItems: "center",
-    backgroundColor: "#232323",
-    justifyContent: "center",
-  },
-  imageWrapper: {
-    width: 220,
-    aspectRatio: imageAspectRatio,
-    alignItems: "center",
+    backgroundColor: "#ffffff",
     justifyContent: "center",
   },
   image: {
-    width: "100%",
-    height: "100%",
+    width: 220,
+    height: undefined,
+    aspectRatio: 861 / 316,
+  },
+  indicator: {
+    marginTop: 32,
   },
 });
 

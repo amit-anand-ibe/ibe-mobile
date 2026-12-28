@@ -1,4 +1,5 @@
 import * as FileSystem from "expo-file-system/legacy";
+import { File } from "expo-file-system";
 import {
   API_ENDPOINTS,
   API_TIMEOUT,
@@ -701,10 +702,11 @@ const uploadBinaryResource = async (
 
     // Prepare form data for upload
     const formData = new FormData();
+    const resourceFile = new File(imagePath);
     formData.append("resourceFile", {
-      uri: imagePath,
       type: type || "image/png",
       name: name || "user-photo.jpg",
+      bytes: () => resourceFile.bytes(),
     });
 
     if (tHeight !== undefined) {

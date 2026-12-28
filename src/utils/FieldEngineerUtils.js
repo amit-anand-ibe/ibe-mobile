@@ -16,6 +16,7 @@ const FIELD_ENGINEER_ROLES = [
   FIELD_ENGINEER_ACCESS,
   FIELD_ENGINEER_ADMIN_ACCESS,
 ];
+const PROJECT_JOBS_ACCESS = "projectjobs";
 
 const getUpdateFieldsErrorMessage = (updateResponse = {}) => {
   const rawResponse = updateResponse?.response || updateResponse;
@@ -506,6 +507,11 @@ const hasFieldEngineerRole = (authenticationResult = {}) => {
 
   return values.some((value) => FIELD_ENGINEER_ROLES.includes(value));
 };
+
+const hasProjectJobsRole = (authenticationResult = {}) =>
+  getNormalizedAccessRoleValues(authenticationResult).includes(
+    PROJECT_JOBS_ACCESS
+  );
 
 const hasFieldEngineerAdminRole = (authenticationResult = {}) => {
   const values = new Set(getNormalizedAccessRoleValues(authenticationResult));
@@ -3485,12 +3491,18 @@ export {
   fetchFieldServiceReviewItems,
   fetchFieldServiceReviewTemplates,
   fetchFieldEngineerTasks,
+  fetchFieldServiceExecutionRecord,
   getFieldServicePolicy,
   getAssignmentExecutionState,
+  mapBackendExecutionRecord,
+  saveFieldServiceExecutionRecord,
   getValidStatusTransitions,
   getTaskSummary,
+  getUpdateFieldsErrorMessage,
+  hasUpdateFieldsError,
   hasFieldEngineerRole,
   hasFieldEngineerAdminRole,
+  hasProjectJobsRole,
   applyWorkflowState,
   deleteFieldServiceAttachment,
   deleteFieldServiceChecklistTemplate,
